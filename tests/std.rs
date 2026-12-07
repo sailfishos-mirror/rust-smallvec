@@ -15,4 +15,10 @@ fn write() {
     let mut small_vec: SmallVec<u8, 2> = SmallVec::new();
     small_vec.write_all(&data[..]).unwrap();
     assert_eq!(small_vec.as_ref(), data.as_ref());
+    small_vec.flush().unwrap();
+    assert_eq!(
+        small_vec.as_ref(),
+        data.as_ref(),
+        "flush must not change the contents"
+    );
 }
