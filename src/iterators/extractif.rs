@@ -14,7 +14,8 @@ use {
             Formatter,
             Result as Format
         },
-        ptr::copy_nonoverlapping
+        ptr::copy_nonoverlapping,
+        slice::from_raw_parts
     }
 };
 
@@ -41,15 +42,26 @@ where F: FnMut(&mut Item) -> bool
     pub(crate) pred: F
 }
 
+impl<Item, const INLINE: usize, F, Heap: Allocator> ExtractIf<'_, Item, INLINE, F, Heap>
+where F: FnMut(&mut Item) -> bool
+{
+    /// The items in the range that `next` has not inspected yet.
+    #[inline]
+    fn unvisited(&self) -> &[Item] {
+        // SAFETY: `idx <= end <= old_len`. The slots in `idx..end` are
+        // untouched by `next` (it only moves kept items to lower slots),
+        // so they are initialized and in bounds of the buffer.
+        unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) }
+    }
+}
+
 impl<Item, const INLINE: usize, Heap: Allocator, F> Debug for ExtractIf<'_, Item, INLINE, F, Heap>
 where
     F: FnMut(&mut Item) -> bool,
     Item: Debug
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Format {
-        f.debug_tuple("ExtractIf")
-            .field(&self.vec.as_ref())
-            .finish()
+        f.debug_tuple("ExtractIf").field(&self.unvisited()).finish()
     }
 }
 
@@ -61,7 +73,7 @@ where
     Item: DeFormat
 {
     fn format(&self, fmt: DeFormatter<'_>) {
-        dewrite!(fmt, "ExtractIf({=[?]})", self.vec.as_ref());
+        dewrite!(fmt, "ExtractIf({=[?]})", self.unvisited());
     }
 }
 

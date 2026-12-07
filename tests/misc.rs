@@ -338,12 +338,6 @@ fn debug_output_of_splice() {
 
 #[test]
 fn debug_output_of_extract_if() {
-    // Today `extract_if` has already set the length to 0, so the format
-    // always prints an empty list: `ExtractIf([])`. This test expects the
-    // useful behaviour instead, printing the items that have not been
-    // visited. Decide first which of the two is intended, and adjust.
-    //
-    // FAILS on current main.
     let mut small: SmallVec<i32, 2> = SmallVec::from([1, 2, 3, 4]);
     let mut iterator = small.extract_if(.., |item| *item % 2 == 1);
     assert_eq!(format!("{iterator:?}"), "ExtractIf([1, 2, 3, 4])");
