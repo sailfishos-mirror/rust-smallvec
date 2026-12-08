@@ -42,26 +42,17 @@ where F: FnMut(&mut Item) -> bool
     pub(crate) pred: F
 }
 
-impl<Item, const INLINE: usize, F, Heap: Allocator> ExtractIf<'_, Item, INLINE, F, Heap>
-where F: FnMut(&mut Item) -> bool
-{
-    /// The items in the range that `next` has not inspected yet.
-    #[inline]
-    fn unvisited(&self) -> &[Item] {
-        // SAFETY: `idx <= end <= old_len`. The slots in `idx..end` are
-        // untouched by `next` (it only moves kept items to lower slots),
-        // so they are initialized and in bounds of the buffer.
-        unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) }
-    }
-}
-
 impl<Item, const INLINE: usize, Heap: Allocator, F> Debug for ExtractIf<'_, Item, INLINE, F, Heap>
 where
     F: FnMut(&mut Item) -> bool,
     Item: Debug
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> Format {
-        f.debug_tuple("ExtractIf").field(&self.unvisited()).finish()
+        // SAFETY: `idx <= end <= old_len`, and `next` has not moved or read out
+        // the items in `idx..end`, so they are initialized and in bounds.
+        let unvisited =
+            unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) };
+        f.debug_tuple("ExtractIf").field(&unvisited()).finish()
     }
 }
 
@@ -73,6 +64,11 @@ where
     Item: DeFormat
 {
     fn format(&self, fmt: DeFormatter<'_>) {
+        // SAFETY: `idx <= end <= old_len`, and `next` has not moved or read out
+        // the items in `idx..end`, so they are initialized and in bounds.
+        let unvisited =
+            unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) };
+
         dewrite!(fmt, "ExtractIf({=[?]})", self.unvisited());
     }
 }
