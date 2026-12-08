@@ -52,7 +52,7 @@ where
         // the items in `idx..end`, so they are initialized and in bounds.
         let unvisited =
             unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) };
-        f.debug_tuple("ExtractIf").field(&unvisited()).finish()
+        f.debug_tuple("ExtractIf").field(&unvisited).finish()
     }
 }
 
@@ -69,7 +69,7 @@ where
         let unvisited =
             unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) };
 
-        dewrite!(fmt, "ExtractIf({=[?]})", self.unvisited());
+        dewrite!(fmt, "ExtractIf({=[?]})", self.unvisited);
     }
 }
 
