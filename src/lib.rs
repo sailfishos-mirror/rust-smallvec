@@ -409,8 +409,8 @@ where T::Item: fmt::Debug
     }
 }
 
-unsafe impl<'a, T: Sync + Array> Sync for Drain<'a, T> {}
-unsafe impl<'a, T: Send + Array> Send for Drain<'a, T> {}
+unsafe impl<'a, A: Array> Sync for Drain<'a, A> where A::Item: Sync {}
+unsafe impl<'a, A: Array> Send for Drain<'a, A> where A::Item: Send {}
 
 impl<'a, T: 'a + Array> Iterator for Drain<'a, T> {
     type Item = T::Item;
